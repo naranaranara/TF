@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+/data_files/
+/experiments/
+/checkpoints/
+/logs/
+/output/
+/reports/
+/_quarantine/
+/GPR_v4.1_final/fixed_silicon_rf3_unified_v1/
+*.pt
+*.pth
+*.npz
+*.odb

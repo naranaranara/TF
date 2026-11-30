@@ -1,0 +1,40 @@
+{
+  "data_file": "pnas_gpr_dataset_all.xlsx",
+  "test_parents": [
+    "H9p49_P0p53_s10",
+    "H8p99_P2p65_s10",
+    "H11p46_P2p16_s10"
+  ],
+  "dimensions_um": {
+    "stamp_width": 100.0,
+    "post_height": 200.0
+  },
+  "tip_area_cutoff": 0.05,
+  "gap_guard": {
+    "area_lower": 0.05,
+    "area_upper": 0.5,
+    "neighbor_radius": 0.05
+  },
+  "fit": {
+    "noise_sd": 0.15,
+    "length_scale_span_bounds": [1.0, 6.0],
+    "restarts": 30,
+    "cv_restarts": 20,
+    "seed": 0,
+    "jitter": 1e-12,
+    "force_floor_mN": 1e-12
+  },
+  "quality": {
+    "user_approved_multiplier": 1.2,
+    "default_multiplier": 2.0,
+    "verdict_multipliers": {
+      "VALID": 1.0,
+      "PASS": 1.0,
+      "CONDITIONAL": 1.2,
+      "PROVISIONAL": 1.5,
+      "RECOVERED": 1.5,
+      "INCOMPLETE": 1.5,
+      "FAIL": 2.0
+    }
+  }
+}
