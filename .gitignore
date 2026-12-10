@@ -13,3 +13,9 @@ __pycache__/
 *.pth
 *.npz
 *.odb
+/tmp/
+/.rgignore
+/GPR_v4.1_final/*/
+/GPR_v4.1_final/*.csv
+/GPR_v4.1_final/*.xlsx
+/GPR_v4.1_final/label_update_*.json
