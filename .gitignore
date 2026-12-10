@@ -19,3 +19,5 @@ __pycache__/
 /GPR_v4.1_final/*.csv
 /GPR_v4.1_final/*.xlsx
 /GPR_v4.1_final/label_update_*.json
+/runs/
+/*.csv

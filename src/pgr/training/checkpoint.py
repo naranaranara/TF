@@ -1,4 +1,4 @@
-"""Staged checkpoint and report I/O; existing tensor schema is unchanged."""
+"""Staged checkpoint and report I/O."""
 import json
 import torch
 
@@ -12,6 +12,4 @@ def save_checkpoint(path, payload):
 
 
 def load_checkpoint(path, device="cpu"):
-    from pgr.path_compat import localize_paths
-    path = localize_paths(path)
     return torch.load(path, map_location=device, weights_only=True)

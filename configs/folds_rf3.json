@@ -1,0 +1,85 @@
+{
+  "description": "Parent folds used to train L. Each development parent is in exactly one test partition; train-only parents (no force label) stay in train/valid. Fixed-test parents are never used.",
+  "fixed_test": [
+    "H11p46_P2p16_s10",
+    "H8p99_P2p65_s10",
+    "H9p49_P0p53_s10"
+  ],
+  "folds": {
+    "A": {
+      "train": [
+        "H10p6_P0p4_s10",
+        "H10p6_P0p5_s10",
+        "H10p6_P1p0_s10",
+        "H10p6_P3p0_s10",
+        "H11p46_P2p65_s10",
+        "H11p6_P1p0_s10",
+        "H12p7_P1p0_s10",
+        "H12p7_P2p0_s10",
+        "H8p5_P0p7_s10",
+        "H9p49_P0p45_s10",
+        "H9p49_P0p6_s10"
+      ],
+      "valid": [
+        "H10p6_P1p5_s10"
+      ],
+      "test": [
+        "H10p6_P0p2_s10",
+        "H10p6_P0p7_s10",
+        "H12p7_P1p5_s10",
+        "H8p5_P1p0_s10",
+        "H9p49_P0p35_s10"
+      ]
+    },
+    "B": {
+      "train": [
+        "H10p6_P0p2_s10",
+        "H10p6_P0p5_s10",
+        "H10p6_P0p7_s10",
+        "H10p6_P3p0_s10",
+        "H11p46_P2p65_s10",
+        "H12p7_P1p0_s10",
+        "H8p5_P0p7_s10",
+        "H8p5_P1p0_s10",
+        "H9p49_P0p35_s10",
+        "H9p49_P0p6_s10"
+      ],
+      "valid": [
+        "H10p6_P1p5_s10",
+        "H12p7_P1p5_s10"
+      ],
+      "test": [
+        "H10p6_P0p4_s10",
+        "H10p6_P1p0_s10",
+        "H11p6_P1p0_s10",
+        "H12p7_P2p0_s10",
+        "H9p49_P0p45_s10"
+      ]
+    },
+    "C": {
+      "train": [
+        "H10p6_P0p2_s10",
+        "H10p6_P0p4_s10",
+        "H10p6_P0p7_s10",
+        "H10p6_P1p0_s10",
+        "H10p6_P3p0_s10",
+        "H11p46_P2p65_s10",
+        "H11p6_P1p0_s10",
+        "H12p7_P2p0_s10",
+        "H8p5_P1p0_s10",
+        "H9p49_P0p35_s10",
+        "H9p49_P0p45_s10"
+      ],
+      "valid": [
+        "H10p6_P1p5_s10",
+        "H12p7_P1p5_s10"
+      ],
+      "test": [
+        "H10p6_P0p5_s10",
+        "H12p7_P1p0_s10",
+        "H8p5_P0p7_s10",
+        "H9p49_P0p6_s10"
+      ]
+    }
+  }
+}
