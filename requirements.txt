@@ -1,0 +1,13 @@
+# Install PyTorch and the matching PyG binary wheels first (see README).
+numpy==1.26.4
+scipy==1.15.3
+pandas==2.3.3
+joblib==1.5.3
+scikit-learn==1.7.2
+torch==2.1.0
+torch-scatter==2.1.2
+torch-sparse==0.6.18
+torch-cluster==1.6.3
+torch-spline-conv==1.2.2
+torch-geometric==2.2.0
+setuptools<81

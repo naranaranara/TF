@@ -1,5 +1,1 @@
-# Run plans check several source files and the GPR config byte for byte.
-/src/pgr/** -text
-/scripts/evaluation/*.py -text
-/GPR_v4.1_final/gpr_model.py -text
-/GPR_v4.1_final/gpr_config.json -text
+* text=auto eol=lf

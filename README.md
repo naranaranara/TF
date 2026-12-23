@@ -1,73 +1,72 @@
-# PNAS PGR–GPR 박리력 예측
+# Hold PGR and pull-off force prediction
 
-FE 접촉 과정을 GNN rollout(PGR)으로 재현하고, settle 최종 형상에서 접촉 특징을 뽑아 FE로 학습한 GPR로 4개 팁의 합산 박리력을 예측한다. 데이터만 있으면 이 저장소만으로 데이터 준비부터 학습, 예측까지 실행할 수 있다.
+This source-only pipeline predicts PDMS surface motion through the end of Hold and four-tip pull-off force at specified retraction speeds. Supply your own Abaqus data and force labels. No weights or simulation files are included.
 
-```
-Abaqus ODB ─ 데이터 준비 ─→ cases/<parent>/{raw_surface.npz, graphs_coarse.pt}
-           ─ PGR 학습 ───→ fold별 Base → PRG → L (GNN + K1 리파이너)
-           ─ 임계값 ─────→ OOF rollout으로 영역별 gap 임계값 적합
-           ─ 예측 ───────→ rollout → 접촉 특징 → GPR v4.1 → 박리력 (µN)
-```
+- [Preprocessing](main/preprocess.py) converts Abaqus surfaces into graphs and prepares force tables.
+- [Training](main/train.py) runs Base (50 epochs), PRG (25) and joint refinement L (100), or fits the force model.
+- [Evaluation](main/evaluate.py) runs held-out fold prediction, FE-only leave-one-parent-out validation and single-design inference.
+- [PGR](main/core/pgr.py) and [GPR](main/core/gpr.py) contain the model implementations. The [parent splits](main/core/config/folds_rf3_v2.json) define folds A, B and C and the fixed exclusions.
 
-- **PGR**은 preload → hold → settle을 한 스텝씩 자기 예측을 다시 넣어 진행하는 GNN이다.
-- **K1 리파이너**는 매 스텝 GNN이 낸 좌표를 한 번 더 다듬는다.
-- **L**은 PRG에서 시작해 GNN과 리파이너를 함께 학습한다. 최대 15스텝 rollout prefix를 쓰고, 100 epoch, Adam lr 1e-5에서 1e-6으로 cosine 감소하며, 마지막 epoch을 쓴다.
-- **GPR v4.1**은 접촉 면적 5%를 기준으로 Tip GP와 Collapse GP 중 하나를 쓴다. 입력은 접촉 면적, Tip·middle 접촉 노드 비율, middle 평균 눌림, 높이, 인출 속도다.
+## Environment
 
-## 환경
+Use Python 3.10. The following commands target CUDA 12.1. For CPU, replace both occurrences of `cu121` with `cpu` and use `--device cpu`. Load only trusted local checkpoints, graph files and joblib models.
 
-[environment/README.md](environment/README.md). 검증한 환경은 Python 3.10, PyTorch 2.1.0 (CUDA 12.1), PyG 2.2.0이다. 모든 명령은 저장소 루트에서 실행한다.
-
-## 필요한 데이터
-
-| 파일 | 내용 |
-| --- | --- |
-| `<dataset>/cases/<parent>/raw_manifest.json`, `raw_surface.npz` | Abaqus에서 뽑은 표면 노드 좌표, 접촉 상태, 메시 |
-| `<dataset>/cases/<parent>/graphs_coarse.pt` | 1단계에서 만든다 |
-| `<dataset>/dataset_manifest.json` | 1단계에서 만든다 |
-| 박리력 표 (`pnas_gpr_data.csv`) | parent·속도별 FE 접촉 특징과 4-tip 박리력. 박리력은 인출 중 고정 Si 바닥 반력(RF3)의 최대 인장값이다 |
-
-parent 이름은 `H<높이>_P<preload>_s10` 형식이다(예: `H10p6_P0p5_s10`). fold 구성은 [configs/folds_rf3.json](configs/folds_rf3.json)에 있다. 새 parent를 학습에 넣으려면 이 파일의 fold에 추가한다.
-
-## 1. 데이터 준비
-
-Abaqus Python으로 ODB에서 parent별 표면 데이터를 뽑는다(`scripts/data/abaqus/`). 그다음 그래프를 만들고 데이터셋을 검사한다.
-
-```powershell
-python -B scripts/data/prepare_pnas_graphs.py --dataset <dataset> --parents H10p6_P0p6_s10 H12p7_P0p5_s10
-python -B scripts/data/write_dataset_manifest.py --dataset <dataset>
+```sh
+python -m pip install torch==2.1.0 --index-url https://download.pytorch.org/whl/cu121
+python -m pip install -r requirements.txt --find-links https://data.pyg.org/whl/torch-2.1.0+cu121.html
 ```
 
-## 2. PGR 학습
+## Data
 
-```powershell
-python -B scripts/train_pgr.py --data <dataset> --output runs/pgr --folds A --device cuda:0
-python -B scripts/train_pgr.py --data <dataset> --output runs/pgr --folds B --device cuda:1
-python -B scripts/train_pgr.py --data <dataset> --output runs/pgr --folds C --device cuda:0
+Run commands from the repository root. Prepared datasets can skip preprocessing. The default paths are
+
+```text
+data_files/PNAS_dataset_v2/dataset_manifest.json
+data_files/PNAS_dataset_v2/cases/<parent>/{raw_manifest.json,raw_surface.npz,graphs_coarse.pt}
+data_files/gpr/v2/{pnas_gpr_data.csv,pnas_parent_features.csv}
 ```
 
-- 각 fold는 `runs/pgr/<fold>/` 아래에 `base/`, `prg/`, 최종 `best.pt`를 만든다.
-- 같은 명령을 다시 실행하면 끝난 단계는 건너뛰고, L은 마지막 epoch부터 이어서 학습한다.
-- `--smoke`는 연결 확인용 최소 실행이다.
+For raw inputs, use Abaqus Python for `extract` and optional `extend`. Each extraction JSON supplies `case_id`, `input`, `odb`, `instance`, `output` (the case directory), `tip_base_z_mm`, `tip_height_um`, `preload_total_mN`, `preload_ramp_numerical_s`, `symmetry_factor` (4) and `scale_factor_s`. The extractor expects the project's three-step deck and matching solver status file. Restart extensions also require `extension_input` and `extension_odb`.
 
-## 3. 접촉 임계값 적합
-
-각 parent를 그 parent를 학습하지 않은 fold로 rollout하고, 이 OOF 예측으로 Tip·middle gap 임계값을 맞춘다.
-
-```powershell
-python -B scripts/fit_contact_thresholds.py --data <dataset> --run runs/pgr --output runs/pgr/thresholds.json
+```sh
+abaqus python main/preprocess.py extract --config case.json
+python main/preprocess.py graphs --dataset data_files/PNAS_dataset_v2 --parents H10p6_P0p2_s10
 ```
 
-## 4. 박리력 예측
+Repeat for every parent in the split. Then validate the complete trajectories and build both tables.
 
-```powershell
-python -B scripts/predict_force.py --graph <dataset>/cases/<parent>/graphs_coarse.pt --run runs/pgr --thresholds runs/pgr/thresholds.json --gpr-table <pnas_gpr_data.csv> --speed 200 500 750
+```sh
+python main/preprocess.py manifest --dataset data_files/PNAS_dataset_v2
+python main/preprocess.py tables --dataset data_files/PNAS_dataset_v2 --labels labels.csv --output data_files/gpr/v2
 ```
 
-- 새 조건은 세 fold의 중앙값을 쓴다. 학습 parent는 그것을 제외한 fold만 쓴다.
-- GPR은 박리력 표로 매번 다시 적합한다. 예측하는 parent의 행은 적합에서 뺀다.
-- GPR LOPO 검증만 할 때는 다음 명령을 쓴다.
+The label CSV needs one row per parent and speed with these columns
 
-```powershell
-python GPR_v4.1_final/gpr_v4.py train --data <pnas_gpr_data.csv> --lopo-output gpr_lopo.csv
+```text
+sample_id,split_group,tip_height_um,preload_total_mN,physical_retract_speed_um_s,target_pull_off_four_tip_mN
 ```
+
+Use the case directory name as `split_group`. Blank force targets are excluded from fitting. To extend an approved dataset, pass `--parent-features path/to/pnas_parent_features.csv` to preserve existing parent features. Otherwise the builder computes features from final FE coordinates and slipping or sticking CSTATUS labels. Use a fresh output directory.
+
+## Train and evaluate
+
+```sh
+python main/train.py --data data_files/PNAS_dataset_v2 --output runs/pgr --folds A --device cuda:0 --seed 11
+python main/evaluate.py --run runs/pgr --fold A --device cuda:0
+python main/evaluate.py gpr --output runs/fe_lopo.json
+python main/train.py gpr --output runs/force.joblib
+```
+
+Omit `--folds A` to train all folds sequentially. Use a separate output directory per seed. A short `--smoke` run checks training only. Repeating a training command reuses completed stages and resumes interrupted L training from `last.pt`. The fold's `best.pt` contains the final L epoch. Evaluation writes `region_heads.json`, `positions.npz` and `protocol.json` under `runs/pgr/A_force`. Use a new `--output` for each report.
+
+Fold evaluation fits the contact classifiers, force split, isotonic area curve and two GPs on training parents only. The standalone GPR export uses all labeled parents outside the fixed test set. Use fold evaluation for held-out scores.
+
+## Predict
+
+```sh
+python main/evaluate.py force --model runs/force.joblib --run runs/pgr --fold A --graph data_files/PNAS_dataset_v2/cases/H10p6_P0p2_s10/graphs_coarse.pt --speed 200 500 750
+```
+
+The rollout starts at the initial graph and stops at Hold. FE supervision retains the final pre-activation surface after Settle. For precomputed PGR features replace `--run`, `--fold` and `--graph` with `--height` (µm), `--preload` (total mN), `--down` (mean middle displacement in µm, positive down) and `--collapse` (fractional tip relief loss).
+
+The G0 model (`tip_collapse`) selects the GP using preload divided by nominal tip height. It estimates area from that ratio by isotonic regression. The regional contact classifiers report area accuracy separately. Force predictions are in µN and speeds in µm/s.
